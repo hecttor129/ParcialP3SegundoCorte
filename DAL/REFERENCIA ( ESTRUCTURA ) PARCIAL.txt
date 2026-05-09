@@ -1,0 +1,426 @@
+PROYECTO REFERENCIA ( ESTRUCTURA )
+DAL:
+
+namespace DAL
+{
+    public  abstract class BaseRepository<T>
+    {
+        protected string ruta;
+
+        protected BaseRepository(string nombreArchivo)
+        {
+            this.ruta = nombreArchivo;
+        }
+
+        public string Guardar(T entidad)
+        {
+            StreamWriter sw = new StreamWriter(ruta,true);
+            sw.WriteLine(entidad.ToString());
+            sw.Close();
+            return $"se guardo los datos de la entidad {typeof(T).Name}";
+        }
+
+        public abstract IList<T> Consultar();
+        public abstract T ObtenerPorId(string id);
+
+    }
+}
+
+namespace DAL
+{
+    public class VeterinarioRepository : BaseRepository<Veterinario>
+    {
+        public VeterinarioRepository(string nombreArchivo) : base(nombreArchivo)
+        {
+        }
+
+        public override IList<Veterinario> Consultar()
+        {
+            try
+            {
+                StreamReader lector = new StreamReader(ruta);
+                List<Veterinario> lista = new List<Veterinario>();
+
+                while (!lector.EndOfStream)
+                {
+
+                    lista.Add(Mappear(lector.ReadLine()));
+                }
+                lector.Close();
+
+                return lista;
+            }
+            catch (Exception)
+            {
+                return new List<Veterinario>();
+            }
+        }
+
+        private Veterinario Mappear(string linea)
+        {
+            Veterinario veterinario = new Veterinario();
+
+            var aux = linea.Split(';');
+
+            veterinario.Id = aux[0];
+            veterinario.Nombre = aux[1];
+            veterinario.Telefono = aux[2];
+
+            return veterinario;
+        }
+
+        public override Veterinario ObtenerPorId(string id)
+        {
+            return Consultar().FirstOrDefault<Veterinario>(x => x.Id == id);
+        }
+
+        public bool Eliminar(string id)
+        {
+            try
+            {
+                IList<Veterinario> lista = Consultar();
+
+                List<Veterinario> listaActualizada = new List<Veterinario>();
+
+                foreach (var veterinario in lista)
+                {
+                    if (veterinario.Id != id)
+                    {
+                        listaActualizada.Add(veterinario);
+
+                    }
+
+                    StreamWriter escritor = new StreamWriter(ruta, false);
+                    foreach (var veterinario2 in listaActualizada)
+                    {
+                        escritor.WriteLine($"{veterinario2.Id};{veterinario2.Nombre};{veterinario2.Telefono}");
+                    }
+
+                    escritor.Close();
+                }
+                return true;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
+        public bool Actualizar(Veterinario entidad)
+        {
+            try
+            {
+                List<Veterinario> lista = Consultar().ToList();
+                bool encontrado = false;
+
+                for (int i = 0; i < lista.Count; i++)
+                {
+                    if (lista[i].Id == entidad.Id)
+                    {
+                        lista[i] = entidad;
+                        encontrado = true;
+                        break;
+                    }
+                }
+
+                if (encontrado)
+                {
+                    StreamWriter escritor = new StreamWriter(ruta, false);
+                    foreach (var v in lista)
+                    {
+                        escritor.WriteLine($"{v.Id};{v.Nombre};{v.Telefono}");
+                    }
+                    escritor.Close();
+                    return true;
+                }
+                else
+                {
+                    return false; // no se encontró ese ID
+                }
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
+        //public bool Eliminar(string id)
+        //{
+        //    throw new NotImplementedException();
+        //}
+    }
+}
+
+BLL:
+
+
+namespace BLL
+{
+    public interface ICrudEscritura<T>
+    {
+        string Guardar(T entidad);
+        bool Actualizar(T entidad);
+        bool Eliminar(T entidad);
+    }
+}
+
+namespace BLL
+{
+    public interface ICrudLectura<T>
+    {
+        ReadOnlyCollection<T> Consultar();
+        T ObtenerPorId(string id);
+    }
+}
+
+namespace BLL
+{
+    public class VeterinarioService : ICrudEscritura<Veterinario>, ICrudLectura<Veterinario>
+    {
+        VeterinarioRepository veterinarioRepository;
+        public VeterinarioService()
+        {
+            veterinarioRepository = new VeterinarioRepository(Utils.ARC_VETERINARIO);
+        }
+        public string Guardar(Veterinario entidad)
+        {
+            //validaciones
+            return veterinarioRepository.Guardar(entidad);
+        }
+        public ReadOnlyCollection<Veterinario> Consultar()
+        {
+            var lista= veterinarioRepository.Consultar();
+            return new ReadOnlyCollection<Veterinario>(lista);
+        }
+
+        public Veterinario ObtenerPorId(string id)
+        {
+            //validar
+            return veterinarioRepository.ObtenerPorId(id);
+        }
+        public bool Actualizar(Veterinario entidad)
+        {
+            return veterinarioRepository.Actualizar(entidad);
+        }       
+
+        public bool Eliminar(Veterinario entidad)
+        {
+            return veterinarioRepository.Eliminar(entidad.Id);
+        }
+
+        
+    }
+}
+
+
+VISTA/GUI:
+
+namespace GUI
+{
+    public partial class FrmVeterinario : Form
+    {
+        bool validarcodigo;
+        bool validarnombre;
+        bool validartelefono;
+        VeterinarioService veterinarioService = new VeterinarioService();
+        public FrmVeterinario()
+        {
+            InitializeComponent();
+            btnGuardar.Enabled = false;
+        }
+
+        private void btnGuardar_Click(object sender, EventArgs e)
+        {
+            Guardar();
+            CargarGrilla();
+        }
+
+        private void Guardar()
+        {
+            Veterinario veterinario = new Veterinario();
+            veterinario.Id = txtCodigo.Text;
+            veterinario.Nombre = txtNombre.Text;
+            veterinario.Telefono = txtTelefono.Text;
+
+            var mensaje = veterinarioService.Guardar(veterinario);
+            MessageBox.Show(mensaje);
+
+            txtCodigo.Clear();
+            txtNombre.Clear();  
+            txtTelefono.Clear();
+        }
+
+        private void btnConsultar_Click(object sender, EventArgs e)
+        {
+
+            new FrmConsultarVeterinario().ShowDialog();
+        }
+
+        private void FrmVeterinario_Load(object sender, EventArgs e)
+        {
+            CargarGrilla();
+        }
+
+        private void CargarGrilla()
+        {
+            grilla.DataSource = veterinarioService.Consultar();
+        }
+
+        private void tabPage1_Click(object sender, EventArgs e)
+        {
+
+        }
+
+        private void btnEliminar_Click(object sender, EventArgs e)
+        {
+            FrmEliminarVeterinario frmEliminar = new FrmEliminarVeterinario();
+            frmEliminar.ShowDialog();
+        }
+
+        private void btnActualizar_Click(object sender, EventArgs e)
+        {
+            FrmActualizarVeterinario frmActualizar = new FrmActualizarVeterinario();
+            frmActualizar.ShowDialog();
+        }
+
+        private void grilla_CellContentClick(object sender, DataGridViewCellEventArgs e)
+        {
+
+        }
+
+        private void txtCodigo_validating(object sender, CancelEventArgs e)
+        {
+            validarcodigo = false;
+            ep.SetError(txtCodigo, "");
+
+            // Validar que no esté vacío
+            if (string.IsNullOrWhiteSpace(txtCodigo.Text))
+            {
+                ep.SetError(txtCodigo, "El código es obligatorio");
+                e.Cancel = true;
+                return;
+            }
+
+            // Validar longitud mínima (opcional, ajusta según necesites)
+            if (txtCodigo.Text.Length < 3)
+            {
+                ep.SetError(txtCodigo, "El código debe tener al menos 3 caracteres");
+                e.Cancel = true;
+                return;
+            }
+
+            // Validar que no exista en la base de datos
+            var existente = veterinarioService.ObtenerPorId(txtCodigo.Text);
+            if (existente != null)
+            {
+                ep.SetError(txtCodigo, "El código ya existe");
+                e.Cancel = true;
+                return;
+            }
+
+            foreach (char c in txtCodigo.Text)
+            {
+                if (!char.IsDigit(c))
+                {
+                    ep.SetError(txtCodigo, "El código solo debe contener números");
+                    e.Cancel = true;
+                    return;
+                }
+                validarcodigo = true;
+                ValidarBoton();
+            }
+        }
+
+        private void txtNombre_Validating(object sender, CancelEventArgs e)
+        {
+            validarnombre = false;
+            ep.SetError(txtNombre, "");
+
+            if (string.IsNullOrWhiteSpace(txtNombre.Text))
+            {
+                ep.SetError(txtNombre, "El Nombre es obligatorio");
+                e.Cancel = true;
+
+                return;
+            }
+
+            if (txtNombre.Text.Length < 3)
+            {
+                ep.SetError(txtNombre, "El Nombre debe tener al menos 3 caracteres");
+                e.Cancel = true;
+
+                return;
+            }
+
+            foreach (char c in txtNombre.Text)
+            {
+                if (!char.IsLetter(c) && c != ' ')
+                {
+                    ep.SetError(txtNombre, "El Nombre solo debe contener letras y espacios");
+                    e.Cancel = true;
+
+                    return;
+                }
+            }
+            validarnombre = true;
+            ValidarBoton();
+        }
+        private void ValidarBoton()
+        {
+            if (validarcodigo && validarnombre && validartelefono)
+            {
+                btnGuardar.Enabled = true;
+            }
+            else
+            {
+               btnGuardar.Enabled = false;
+            }
+        }
+
+        private void txtTelefono_Validating(object sender, CancelEventArgs e)
+        {
+            ep.SetError(txtTelefono, "");
+            validartelefono = false;
+            if (string.IsNullOrWhiteSpace(txtTelefono.Text))
+            {
+                ep.SetError(txtTelefono, "El telefono es obligatorio");
+                e.Cancel = true;
+                
+                return;
+            }
+
+            if (txtTelefono.Text.Length != 10)
+            {
+                ep.SetError(txtTelefono, "El telefono debe tener 10 numeros");
+                e.Cancel = true;
+               
+                return;
+            }
+
+            foreach (char c in txtTelefono.Text)
+            {
+                if (!char.IsDigit(c))
+                {
+                    ep.SetError(txtTelefono, "El telefono solo debe numeros");
+                    e.Cancel = true;
+                   
+                    return;
+                }
+            }
+            validartelefono = true;
+            ValidarBoton();
+        }
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+

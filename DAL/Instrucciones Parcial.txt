@@ -1,0 +1,340 @@
+PROYECTO FINAL - PROGRAMACIÓN DE COMPUTADORES III
+SEGUNDO PARCIAL - 2026-1
+DOCENTE: JOHN JAIRO PATIÑO VANEGAS
+
+OBJETIVO GENERAL
+Construir una aplicación en C# Windows Forms usando arquitectura en 4 capas:
+- Entidad
+- Lógica
+- Datos
+- Presentación
+
+La aplicación debe gestionar:
+- Productos
+- Categorías
+- Proveedores
+- Movimientos de inventario
+
+==================================================
+ARQUITECTURA OBLIGATORIA
+==================================================
+
+1. ENTIDAD (Class Library .NET Framework)
+- Contiene clases modelo
+- Solo propiedades
+- Sin dependencias
+
+Clases:
+- Categoria
+- Proveedor
+- Producto
+- Movimiento
+
+2. DATOS (Class Library .NET Framework)
+- Lectura y escritura de archivos .txt
+- Sin lógica de negocio
+- Referencia a Entidad
+
+3. LÓGICA (Class Library .NET Framework)
+- Reglas de negocio
+- Validaciones
+- Referencia a Datos y Entidad
+
+4. PRESENTACIÓN (Windows Forms App .NET Framework)
+- Formularios
+- Eventos
+- Referencia a Lógica
+
+REFERENCIAS ENTRE PROYECTOS
+- Presentación -> Lógica
+- Lógica -> Datos + Entidad
+- Datos -> Entidad
+
+==================================================
+ARCHIVOS TXT
+==================================================
+
+Separador de campos:
+;
+
+1. Categorias.txt
+Estructura:
+IdCategoria;NombreCategoria;Descripcion
+
+2. Proveedores.txt
+Estructura:
+IdProveedor;Nombre;Contacto;Telefono;Email
+
+3. Productos.txt
+Estructura:
+IdProducto;Nombre;Descripcion;Precio;Stock;IdCategoria;IdProveedor
+
+4. Movimientos.txt
+Estructura:
+IdMovimiento;IdProducto;Tipo;Cantidad;Fecha;Descripcion
+
+==================================================
+PUNTAJES
+==================================================
+
+1. Crear estructura de 4 capas -> 0.8
+2. Leer archivos de datos -> 0.8
+3. Formulario principal -> 0.8
+4. CRUD categorías y proveedores -> 0.4
+5. CRUD productos -> 0.8
+6. Movimientos inventario -> 0.4
+7. Persistencia archivos -> 0.5
+8. Alertas stock -> 0.5
+9. Cuestionario teórico-práctico -> 1.0
+
+TOTAL: 5.0
+
+==================================================
+1. ESTRUCTURA DE 4 CAPAS
+==================================================
+
+Crear solución Visual Studio con:
+
+- Entidad -> Class Library
+- Datos -> Class Library
+- Lógica -> Class Library
+- Presentación -> Windows Forms App
+
+Organizar carpetas:
+- Entidades
+- Servicios
+- AccesoDatos
+- etc.
+
+CRITERIOS
+- Crear correctamente los 4 proyectos
+- Configurar referencias correctamente
+
+==================================================
+2. LECTURA DE ARCHIVOS
+==================================================
+
+Implementar métodos para leer:
+- Categorias.txt -> List<Categoria>
+- Proveedores.txt -> List<Proveedor>
+- Productos.txt -> List<Producto>
+- Movimientos.txt -> List<Movimiento>
+
+REQUISITOS
+- Separador ";"
+- Parsear correctamente:
+  - int
+  - decimal
+  - DateTime
+- Manejar excepciones:
+  - archivo no encontrado
+  - línea mal formada
+  - etc.
+
+CRITERIOS
+- Leer correctamente los 4 archivos
+- Devolver listas tipadas correctamente
+
+==================================================
+3. FORMULARIO PRINCIPAL
+==================================================
+
+Usar TabControl con pestañas:
+- Productos
+- Categorías
+- Proveedores
+- Movimientos
+
+PESTAÑA PRODUCTOS
+Campos:
+- Nombre
+- Descripción
+- Precio
+- Stock
+
+ComboBox:
+- Categoría
+- Proveedor
+
+Botones:
+- Agregar
+- Editar
+- Eliminar
+
+Componentes:
+- DataGridView con todos los productos
+- Labels descriptivos
+
+CRITERIOS
+- Incluir todos los controles requeridos
+- Interfaz ordenada y funcional
+
+==================================================
+4. CRUD CATEGORÍAS Y PROVEEDORES
+==================================================
+
+CATEGORÍAS
+Campos:
+- IdCategoria
+- NombreCategoria
+- Descripcion
+
+Botones:
+- Agregar
+- Editar
+- Eliminar
+
+PROVEEDORES
+Campos:
+- IdProveedor
+- Nombre
+- Contacto
+- Telefono
+- Email
+
+Botones:
+- Agregar
+- Editar
+- Eliminar
+
+REQUISITOS
+- Validar campos obligatorios
+- Mostrar mensajes descriptivos
+- Validaciones deben ir en capa Lógica
+
+CRITERIOS
+- CRUD categorías funcional
+- CRUD proveedores funcional
+
+==================================================
+5. CRUD PRODUCTOS
+==================================================
+
+AGREGAR
+- Capturar datos del formulario
+- Invocar servicio lógica
+- Refrescar DataGridView
+
+EDITAR
+- Seleccionar fila
+- Cargar datos en formulario
+- Actualizar registro
+
+ELIMINAR
+- Confirmación usuario
+- Eliminar registro
+
+VALIDACIONES
+Campos obligatorios:
+- Nombre
+- Precio
+- Stock
+- Categoría
+- Proveedor
+
+Validar:
+- Precio positivo
+- Stock positivo
+
+Mostrar mensajes descriptivos.
+
+CRITERIOS
+- Agregar correctamente
+- Editar correctamente
+- Eliminar correctamente
+- Validaciones funcionales
+
+==================================================
+6. MOVIMIENTOS DE INVENTARIO
+==================================================
+
+REQUISITOS
+- Seleccionar producto
+- Registrar:
+  - Entrada
+  - Salida
+- Indicar:
+  - cantidad
+  - descripción
+
+COMPORTAMIENTO
+- Entrada aumenta stock
+- Salida disminuye stock
+
+VALIDACIONES
+- No permitir stock negativo
+
+FUNCIONALIDAD
+- Actualizar stock automáticamente
+- Mostrar historial en DataGridView
+- Permitir filtrado
+
+CRITERIOS
+- Registrar movimientos correctamente
+- Actualizar stock correctamente
+
+==================================================
+7. PERSISTENCIA DE DATOS
+==================================================
+
+Guardar cambios en archivos TXT.
+
+OPERACIONES
+- Productos -> actualizar Productos.txt
+- Categorías -> actualizar Categorias.txt
+- Proveedores -> actualizar Proveedores.txt
+- Movimientos -> agregar en Movimientos.txt
+
+REGLAS
+- Formato separado por ";"
+- Escritura en capa Datos
+- Lógica invoca Datos
+- Presentación NO escribe directamente
+
+MANEJO DE ERRORES
+- Capturar excepciones
+- Mostrar mensajes descriptivos
+
+CRITERIOS
+- Persistencia productos correcta
+- Persistencia categorías/proveedores/movimientos correcta
+
+==================================================
+8. ALERTAS DE STOCK
+==================================================
+
+REQUISITOS
+- Definir stock mínimo configurable por producto
+
+DataGridView:
+- Resaltar productos con stock bajo
+- Puede usarse color o icono
+
+FUNCIONES
+- Vista solo productos con stock bajo
+- Reporte de stock bajo
+
+REPORTE DEBE MOSTRAR
+- Nombre producto
+- Stock actual
+- Stock mínimo
+- Proveedor asociado
+
+FILTROS
+- Todos
+- Stock normal
+- Stock bajo
+- Sin stock
+
+CRITERIOS
+- Alertas visuales funcionales
+- Reporte stock bajo funcional
+
+==================================================
+REQUISITOS GENERALES
+==================================================
+
+- El proyecto debe compilar
+- No se permiten correcciones durante revisión
+- Los puntos son acumulativos
+- La capa Lógica debe manejar errores y mensajes descriptivos
